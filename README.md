@@ -1,16 +1,12 @@
-> **暂停开发 / Development paused**
->
-> 因家庭原因暂时无法继续开发，等稳定后继续。
->
-> Development is temporarily paused for family reasons. It will resume once things settle.
-
----
-
 # dsh-sticker-library
 
 [English](README.en.md) | 简体中文
 
+[安装](#安装) · [配置示例](cordis.patch.yml) · [图库逻辑](src/shelf.js) · [测试](#测试) · [许可证](LICENSE)
+
 给 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（dsh）的**聊天表情包库**：收图去重、视觉模型自己打标、按含义挑图，附两条安全线。
+
+> 先用 `npm test` 验证入库、去重和插件接线。自动打标可选本地命令或视觉接口。打开远程打标之前，请先确认图片允许发送给所选服务。
 
 它不是「把图片存进一个文件夹」——那种事 `mkdir` 就够了。它管的是**让一个 Agent 真的会用表情包**这件事里最容易做错的四步。
 
@@ -40,8 +36,7 @@
 ## 安装
 
 ```bash
-npm i dsh-sticker-library
-# 或者直接 clone 到你的插件目录，然后在 bundle patch 里 insert（见 cordis.patch.yml）
+dsh plugin --profile web add github:JackZo400/dsh-sticker-library
 ```
 
 `cordis.patch.yml` 里那份示例配置可以直接抄。
@@ -112,10 +107,10 @@ console.log(shelf.resolve('无语'))
 ## 测试
 
 ```bash
-node test/selftest.mjs
+npm test
 ```
 
-不联网、不调模型、不依赖任何私人目录：视觉模型和下载都是假的，测的是**解析和安全线**（去重、黑名单、大小闸、烂梗拦截、成人图三条路全堵死、协议无关入库口……）。84 项。
+不联网、不调模型、不依赖任何私人目录：视觉模型和下载都是假的，测的是**解析和安全线**（去重、黑名单、大小闸、烂梗拦截、成人图三条路全堵死、协议无关入库口……）。核心自检 84 项，插件接线自检 37 项。
 
 ## 已知局限（不做什么）
 
@@ -126,7 +121,3 @@ node test/selftest.mjs
 ## License
 
 MIT
-
-## English
-
-→ Full English README: [README.en.md](README.en.md)

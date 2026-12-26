@@ -2,10 +2,14 @@
 
 [简体中文](README.md) | English
 
+[Install](#install) · [Configuration sample](cordis.patch.yml) · [Sticker storage](src/shelf.js) · [Tests](#tests) · [License](LICENSE)
+
 A **chat sticker library** for
 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (dsh): collect images
 with dedupe, let a vision model tag them itself, pick stickers by meaning - plus two
 safety lines.
+
+> Run `npm test` to check ingestion, deduplication and plugin integration. Choose a local command or a vision API for tagging. Before using a remote service, check that the images may be shared with it.
 
 It is not "put the images into a folder" - `mkdir` is enough for that. What it handles
 is the four steps of **making an Agent actually use stickers** that are easiest to get
@@ -53,8 +57,7 @@ it does not understand what that means.
 ## Install
 
 ```bash
-npm i dsh-sticker-library
-# 或者直接 clone 到你的插件目录，然后在 bundle patch 里 insert（见 cordis.patch.yml）
+dsh plugin --profile web add github:JackZo400/dsh-sticker-library
 ```
 
 The example config in `cordis.patch.yml` can be copied as is.
@@ -135,13 +138,13 @@ console.log(shelf.resolve('无语'))
 ## Tests
 
 ```bash
-node test/selftest.mjs
+npm test
 ```
 
 No network, no model calls, no private directories: the vision model and the downloads
 are fake. What it tests is the **parsing and the safety lines** (dedupe, blocklist, size
 gate, overused-meme blocking, all three routes for adult images closed, the
-protocol-agnostic save entry point, ...). 84 items.
+protocol-agnostic save entry point, ...). The core suite covers 84 checks and the plugin suite covers 37.
 
 ## Known limitations (what it does not do)
 
