@@ -23,7 +23,7 @@
  * @module sticker-library/shelf
  */
 
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import {
   appendFileSync,
   existsSync,
@@ -85,38 +85,50 @@ export function createShelf(options = {}) {
   let dirty = false
   let tagging = false // 打标运行锁：启动时和定时任务可能同时来，别重复烧视觉 API
 
-  const ensureDir = () => {
-    try {
-      mkdirSync(dir, { recursive: true })
-    } catch {
-      /* 已经在了 */
-    }
-  }
+  const ensureDir = () => mkdirSync(dir, { recursive: true })
 
   function load() {
     if (cache) return cache
     ensureDir()
+    let raw
     try {
-      const j = JSON.parse(readFileSync(indexFile, 'utf8'))
-      cache = { items: Array.isArray(j.items) ? j.items : [], nextId: Number(j.nextId) || 1 }
-    } catch {
+      raw = readFileSync(indexFile, 'utf8')
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error
       cache = { items: [], nextId: 1 }
+      return cache
     }
+
+    // 只有新建图库才能从空索引开始。损坏的索引应留给用户恢复。
+    const data = JSON.parse(raw)
+    if (!Array.isArray(data?.items)) throw new Error('图库索引缺少 items 数组')
+    const ids = new Set()
+    let nextId = 1
+    for (const item of data.items) {
+      if (!Number.isSafeInteger(item?.id) || item.id < 1 || ids.has(item.id)) {
+        throw new Error('图库索引含无效或重复编号')
+      }
+      ids.add(item.id)
+      nextId = Math.max(nextId, item.id + 1)
+    }
+    if (Number.isSafeInteger(data.nextId)) nextId = Math.max(nextId, data.nextId)
+    if (!Number.isSafeInteger(nextId)) throw new Error('图库编号超出范围')
+    cache = { ...data, nextId }
     return cache
   }
 
   function save() {
     if (!dirty) return true
+    const tmp = indexFile + '.' + randomUUID() + '.tmp'
     try {
       ensureDir()
-      // 先写临时文件再原子替换：写一半断电，索引不会变成半个 JSON
-      const tmp = indexFile + '.tmp'
-      writeFileSync(tmp, JSON.stringify(cache, null, 0))
+      writeFileSync(tmp, JSON.stringify(cache), { flag: 'wx', mode: 0o600 })
       renameSync(tmp, indexFile)
       dirty = false
       return true
-    } catch (e) {
-      log('save fail:', e.message)
+    } catch (error) {
+      try { unlinkSync(tmp) } catch {}
+      log('save fail:', error.message)
       return false
     }
   }
